@@ -67,16 +67,21 @@
     <section class="panel">
       <header class="panel__head">
         <div>
-          <h2>Profil de latence RTT (24 heures)</h2>
-          <p>Mesures collectées par les sondes régionales</p>
+          <h2>Profil de latence RTT</h2>
+          <p>{{ rangeTitle() }} · mesures collectées par les sondes régionales</p>
         </div>
-        <div class="legend">
-          <span><i class="line"></i> Latence mesurée</span>
-          <span><i class="dash"></i> Seuil d'alerte ({{ latency()?.thresholdMs ?? 300 }} ms)</span>
+        <div class="ranges" role="tablist" aria-label="Période du graphique">
+          @for (item of ranges; track item.value) {
+            <button type="button" role="tab" [attr.aria-selected]="range() === item.value" [class.is-active]="range() === item.value" [attr.title]="item.title" (click)="setRange(item.value)">{{ item.label }}</button>
+          }
         </div>
       </header>
+      <div class="legend">
+        <span><i class="line"></i> Latence mesurée</span>
+        <span><i class="dash"></i> Seuil d'alerte ({{ latency()?.thresholdMs ?? 300 }} ms)</span>
+      </div>
       @if (chart().line) {
-        <svg viewBox="0 0 860 250" role="img" aria-label="Profil de latence sur 24 heures">
+        <svg viewBox="0 0 860 250" role="img" [attr.aria-label]="'Profil de latence : ' + rangeTitle()">
           <line x1="24" [attr.y1]="chart().thresholdY" x2="820" [attr.y2]="chart().thresholdY" stroke="var(--clr-offline-strong)" stroke-dasharray="4 6" opacity="0.7"/>
           <text x="28" [attr.y]="chart().thresholdY - 8" fill="var(--clr-offline)" font-size="11">SEUIL D'ALERTE : {{ latency()?.thresholdMs ?? 300 }} MS</text>
           <path [attr.d]="chart().area" fill="rgba(173,198,255,0.18)"/>
@@ -84,7 +89,7 @@
           <circle [attr.cx]="chart().lastX" [attr.cy]="chart().lastY" r="5" fill="var(--clr-text)" stroke="var(--clr-accent)"/>
         </svg>
         <div class="axis">
-          <span>Il y a 24h</span><span>Il y a 18h</span><span>Il y a 12h</span><span>Il y a 6h</span><span>Il y a 1h</span><span>À l'instant</span>
+          @for (label of axisLabels(); track $index) { <span>{{ label }}</span> }
         </div>
       } @else {
         <app-empty-state

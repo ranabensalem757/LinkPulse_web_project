@@ -1,3 +1,5 @@
+import { LatencyRange } from './latency-range';
+
 export type StatusType = 'online' | 'offline' | 'paused' | 'unknown';
 
 export interface Site {
@@ -33,9 +35,11 @@ export interface CheckResult {
 }
 
 export interface LatencySeries {
-  range: '1h' | '24h' | '7d';
+  range: LatencyRange;
   points: LatencyPoint[];
   thresholdMs: number;
+  /** Largeur d'une tranche de la courbe, en secondes (60 pour « 15 min »). */
+  stepSeconds?: number;
 }
 
 export interface AddSitePayload {

@@ -1,4 +1,5 @@
 import { LatencyPoint } from './site.model';
+import { LatencyRange } from './latency-range';
 
 export interface DashboardSummary {
   globalAvailability: number;    // percentage
@@ -11,15 +12,25 @@ export interface DashboardSummary {
 }
 
 export interface LatencySeries {
-  range: '1h' | '24h' | '7d';
+  range: LatencyRange;
   points: LatencyPoint[];
   thresholdMs: number;
+  /** Largeur d'une tranche de la courbe, en secondes (60 pour « 15 min »). */
+  stepSeconds?: number;
 }
 
 export interface RecentEvent {
   id: string;
   timestamp: string;   // ISO
-  type: 'incident_opened' | 'incident_closed' | 'check_ok' | 'check_fail' | 'site_added' | 'site_paused';
+  type:
+    | 'incident_opened'
+    | 'incident_closed'
+    | 'check_ok'
+    | 'check_fail'
+    | 'site_added'
+    | 'site_paused'
+    | 'site_resumed'
+    | 'ssl_expiring';
   message: string;
   siteName: string;
   severity: 'info' | 'warning' | 'critical' | 'success';

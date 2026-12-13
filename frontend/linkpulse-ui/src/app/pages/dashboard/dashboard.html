@@ -82,8 +82,8 @@
             <h1>Temps de réponse global</h1>
           </div>
           <div class="ranges" role="tablist" aria-label="Période du graphique">
-            @for (item of ranges; track item) {
-              <button type="button" role="tab" [attr.aria-selected]="range() === item" [class.is-active]="range() === item" (click)="setRange(item)">{{ item }}</button>
+            @for (item of ranges; track item.value) {
+              <button type="button" role="tab" [attr.aria-selected]="range() === item.value" [class.is-active]="range() === item.value" [attr.title]="item.title" (click)="setRange(item.value)">{{ item.label }}</button>
             }
           </div>
         </header>

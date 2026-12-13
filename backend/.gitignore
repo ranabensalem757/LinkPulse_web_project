@@ -6,6 +6,4 @@ sessions.json
 *.tmp
 *.corrompu-*
 *.backup-*
-__pycache__/
-*.pyc
-.venv/
+resets.json

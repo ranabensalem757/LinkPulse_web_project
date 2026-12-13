@@ -4,8 +4,9 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthResponse, CurrentUser, LoginRequest, RegisterRequest } from '../models/user.model';
 
-const TOKEN_KEY = 'lp_token';
 const USER_KEY = 'lp_user';
+/** Ancien emplacement du jeton : il est maintenant dans un cookie httpOnly que JavaScript ne peut pas lire. */
+const LEGACY_TOKEN_KEY = 'lp_token';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -21,31 +22,28 @@ export class AuthService {
 
   private loadUser(): CurrentUser | null {
     try {
-      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(USER_KEY) : null;
+      if (typeof localStorage === 'undefined') return null;
+      localStorage.removeItem(LEGACY_TOKEN_KEY);
+      const raw = localStorage.getItem(USER_KEY);
       return raw ? (JSON.parse(raw) as CurrentUser) : null;
     } catch {
       return null;
     }
   }
 
-  private saveSession(user: CurrentUser, token?: string): void {
+  /**
+   * Seul le profil (nom, e-mail) est gardé dans le navigateur, pour l'affichage.
+   * La session elle-même est un cookie httpOnly posé par le serveur.
+   */
+  private saveSession(user: CurrentUser): void {
     if (typeof localStorage === 'undefined') return;
-    if (token) {
-      localStorage.setItem(TOKEN_KEY, token);
-    }
     localStorage.setItem(USER_KEY, JSON.stringify(user));
   }
 
   private clearSession(): void {
     if (typeof localStorage === 'undefined') return;
-    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
-  }
-
-  /** Returns the stored Bearer token, or null if not logged in. */
-  getToken(): string | null {
-    if (typeof localStorage === 'undefined') return null;
-    return localStorage.getItem(TOKEN_KEY);
   }
 
   // ── Auth methods ────────────────────────────────────────────────────────────
@@ -105,10 +103,6 @@ export class AuthService {
    */
   async validateSession(): Promise<void> {
     if (typeof localStorage === 'undefined' || !this._user()) return;
-    if (!this.getToken()) {
-      this.expireSession();
-      return;
-    }
     try {
       const reponse = await firstValueFrom(
         this.http.get<{ succes: boolean; client?: CurrentUser }>(`${this.base}/me`),
@@ -125,16 +119,15 @@ export class AuthService {
   }
 
   async logout(): Promise<void> {
-    const token = this.getToken();
-    if (token) {
-      try {
-        await firstValueFrom(this.http.post(`${this.base}/logout`, {}));
-      } catch {
-        // fire-and-forget – always clear local session
-      }
-    }
+    // L'interface est déconnectée tout de suite ; le serveur révoque ensuite la session
+    // et efface le cookie httpOnly (que JavaScript ne peut pas supprimer lui-même).
     this._user.set(null);
     this.clearSession();
+    try {
+      await firstValueFrom(this.http.post(`${this.base}/logout`, {}));
+    } catch {
+      // fire-and-forget : la session locale est déjà fermée
+    }
   }
 
   // ── HTTP & Error Helpers ────────────────────────────────────────────────────
@@ -152,7 +145,7 @@ export class AuthService {
       throw new Error(response?.message || fallbackMessage);
     }
     this._user.set(response.client);
-    this.saveSession(response.client, response.token);
+    this.saveSession(response.client);
     return response.client;
   }
 

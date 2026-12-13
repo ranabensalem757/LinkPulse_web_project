@@ -60,12 +60,13 @@ describe('DashboardComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('API indisponible');
   });
 
-  it('renders three range tabs', () => {
+  it('renders the six range tabs, from 5 minutes to 7 days', () => {
     configure();
     const fixture = TestBed.createComponent(DashboardComponent);
     fixture.detectChanges();
     flushDashboard(TestBed.inject(HttpTestingController));
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('[role="tab"]').length).toBe(3);
+    const tabs = Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]') as NodeListOf<HTMLElement>);
+    expect(tabs.map(tab => tab.textContent?.trim())).toEqual(['5 min', '15 min', '30 min', '1 h', '24 h', '7 j']);
   });
 });

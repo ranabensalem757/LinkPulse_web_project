@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -10,6 +10,13 @@ import { Incident } from '../../core/models/incident.model';
 import { LoadingStateComponent } from '../../shared/loading-state/loading-state';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state';
 import { autoRefresh } from '../../core/utils/auto-refresh';
+import {
+  DEFAULT_LATENCY_RANGE,
+  LATENCY_RANGES,
+  LatencyRange,
+  axisLabels as buildAxisLabels,
+  rangeTitle,
+} from '../../core/models/latency-range';
 
 interface CheckRow {
   id: string;
@@ -43,6 +50,12 @@ export class SiteDetailsComponent {
   protected readonly site = signal<Site | null>(null);
   protected readonly checks = signal<CheckResult[]>([]);
   protected readonly latency = signal<LatencySeries | null>(null);
+  protected readonly range = signal<LatencyRange>(DEFAULT_LATENCY_RANGE);
+  protected readonly ranges = LATENCY_RANGES;
+  protected readonly rangeTitle = computed(() => rangeTitle(this.range()));
+  protected readonly axisLabels = computed(() =>
+    buildAxisLabels(this.latency()?.points ?? [], this.range()),
+  );
   protected readonly relatedIncidents = signal<Incident[]>([]);
 
   constructor() {
@@ -132,7 +145,8 @@ export class SiteDetailsComponent {
     forkJoin({
       site: this.api.getSite(id),
       checks: this.api.getChecks(id),
-      latency: this.api.getLatency(id, '24h'),
+      // untracked : changer de période ne doit pas recharger toute la page (voir setRange)
+      latency: this.api.getLatency(id, untracked(this.range)),
       incidents: this.incidentsApi.getIncidents(),
     }).subscribe({
       next: ({ site, checks, latency, incidents }) => {
@@ -152,6 +166,18 @@ export class SiteDetailsComponent {
         this.error.set('API indisponible ou site introuvable. Vérifiez que le serveur LinkPulse est démarré.');
         this.loading.set(false);
       },
+    });
+  }
+
+  /** Change la période de la courbe : seule la latence est rechargée. */
+  protected setRange(range: LatencyRange): void {
+    if (this.range() === range) return;
+    this.range.set(range);
+    const id = this.id();
+    if (!id) return;
+    this.api.getLatency(id, range).subscribe({
+      next: series => this.latency.set(series),
+      error: () => this.notice.set('Impossible de charger la courbe pour cette période.'),
     });
   }
 

@@ -101,11 +101,13 @@
 
 .ranges {
   @include segmented;
+  flex-wrap: wrap;
 }
 
 .ranges button {
   @include segment;
   min-width: 46px;
+  white-space: nowrap;
 }
 
 .ranges button.is-active {

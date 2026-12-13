@@ -3,6 +3,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { DashboardSummary, LatencySeries, RecentEvent } from '../core/models/dashboard.model';
 import { Incident, IncidentDetail, DailyIncidentStats } from '../core/models/incident.model';
 import { CheckResult, Site } from '../core/models/site.model';
+import { RANGE_MINUTES } from '../core/models/latency-range';
 
 const demoNow = Date.now();
 const minutesAgo = (minutes: number): string => new Date(demoNow - minutes * 60_000).toISOString();
@@ -68,7 +69,7 @@ const DEMO_LATENCY_VALUES = [
 ];
 
 function latencySeries(range: LatencySeries['range']): LatencySeries {
-  const spanMinutes = range === '1h' ? 60 : range === '7d' ? 7 * 24 * 60 : 24 * 60;
+  const spanMinutes = RANGE_MINUTES[range];
   return {
     range,
     thresholdMs: 300,
@@ -328,7 +329,7 @@ export class DemoSitesService {
     return this.unavailable();
   }
 
-  deleteSite(): Observable<{ success: boolean }> {
+  deleteSite(): Observable<{ succes: boolean }> {
     return this.unavailable();
   }
 

@@ -229,6 +229,8 @@ describe('AuthComponent', () => {
     TestBed.inject(AuthService).logout();
     expect(localStorage.getItem('lp_user')).toBeNull();
     expect(TestBed.inject(AuthService).isAuthenticated()).toBe(false);
+    // Le serveur est prévenu pour révoquer la session et effacer le cookie httpOnly
+    TestBed.inject(HttpTestingController).expectOne('/api/logout').flush({ succes: true });
   });
 
   it('restores the session from localStorage after a reload', async () => {
@@ -251,7 +253,7 @@ describe('AuthComponent', () => {
 
     TestBed.inject(HttpTestingController)
       .expectOne(req => req.method === 'POST' && req.url === '/api/connexion')
-      .flush({ succes: true, token: 'tok-123', client: { id: 'u1', email: 'ops@linkpulse.io', name: 'ops' } });
+      .flush({ succes: true, client: { id: 'u1', email: 'ops@linkpulse.io', name: 'ops' } });
 
     await tick();
     f.detectChanges();

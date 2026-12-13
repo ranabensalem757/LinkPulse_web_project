@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AddSitePayload, CheckResult, LatencySeries, Site } from '../models/site.model';
+import { LatencyRange } from '../models/latency-range';
 
 @Injectable({ providedIn: 'root' })
 export class SitesService {
@@ -29,8 +30,8 @@ export class SitesService {
     return this.http.patch<Site>(`${this.base}/sites/${id}`, patch);
   }
 
-  deleteSite(id: string): Observable<{ success: boolean }> {
-    return this.http.delete<{ success: boolean }>(`${this.base}/sites/${id}`);
+  deleteSite(id: string): Observable<{ succes: boolean }> {
+    return this.http.delete<{ succes: boolean }>(`${this.base}/sites/${id}`);
   }
 
   pauseSite(id: string, pause: boolean): Observable<Site> {
@@ -45,7 +46,7 @@ export class SitesService {
     return this.http.get<CheckResult[]>(`${this.base}/sites/${id}/checks`);
   }
 
-  getLatency(id: string, range: '1h' | '24h' | '7d'): Observable<LatencySeries> {
+  getLatency(id: string, range: LatencyRange): Observable<LatencySeries> {
     return this.http.get<LatencySeries>(`${this.base}/sites/${id}/latency?range=${range}`);
   }
 }

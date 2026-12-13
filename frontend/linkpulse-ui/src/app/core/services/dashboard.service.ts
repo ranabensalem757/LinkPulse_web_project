@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { DashboardSummary, LatencySeries, RecentEvent } from '../models/dashboard.model';
+import { LatencyRange } from '../models/latency-range';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
@@ -13,7 +14,7 @@ export class DashboardService {
     return this.http.get<DashboardSummary>(`${this.base}/dashboard/summary`);
   }
 
-  getLatency(range: '1h' | '24h' | '7d'): Observable<LatencySeries> {
+  getLatency(range: LatencyRange): Observable<LatencySeries> {
     return this.http.get<LatencySeries>(`${this.base}/dashboard/latency?range=${range}`);
   }
 

@@ -22,5 +22,4 @@ export interface AuthResponse {
   succes: boolean;
   message?: string;
   client: User;
-  token?: string;
 }

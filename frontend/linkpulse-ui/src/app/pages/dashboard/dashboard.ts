@@ -11,9 +11,12 @@ import { LoadingStateComponent } from '../../shared/loading-state/loading-state'
 import { ErrorStateComponent } from '../../shared/error-state/error-state';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state';
 import { autoRefresh } from '../../core/utils/auto-refresh';
-
-type Range = '1H' | '24H' | '7J';
-type ApiRange = '1h' | '24h' | '7d';
+import {
+  DEFAULT_LATENCY_RANGE,
+  LATENCY_RANGES,
+  LatencyRange,
+  axisLabels as buildAxisLabels,
+} from '../../core/models/latency-range';
 
 interface ServiceRow {
   name: string;
@@ -47,8 +50,8 @@ export class DashboardComponent {
   protected readonly isDemo = inject(DEMO_MODE);
   protected readonly routePrefix = this.isDemo ? '/demo' : '';
 
-  protected readonly range = signal<Range>('24H');
-  protected readonly ranges: Range[] = ['1H', '24H', '7J'];
+  protected readonly range = signal<LatencyRange>(DEFAULT_LATENCY_RANGE);
+  protected readonly ranges = LATENCY_RANGES;
   protected readonly notice = signal('');
 
   protected readonly loading = signal(true);
@@ -159,21 +162,14 @@ export class DashboardComponent {
   });
 
   /** Étiquettes de l'axe X calculées à partir des horodatages réels de la courbe. */
-  protected readonly axisLabels = computed(() => {
-    const points = this.latency()?.points ?? [];
-    if (points.length < 2) return [];
-    const format = (iso: string) => this.range() === '7J'
-      ? new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
-      : new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    const count = Math.min(6, points.length);
-    return Array.from({ length: count }, (_, i) =>
-      format(points[Math.round((i * (points.length - 1)) / (count - 1))].timestamp));
-  });
+  protected readonly axisLabels = computed(() =>
+    buildAxisLabels(this.latency()?.points ?? [], this.range()),
+  );
 
-  protected setRange(range: Range): void {
+  protected setRange(range: LatencyRange): void {
     if (this.range() === range) return;
     this.range.set(range);
-    this.loadLatency(this.toApiRange(range));
+    this.loadLatency(range);
   }
 
   protected refresh(): void {
@@ -213,7 +209,7 @@ export class DashboardComponent {
       this.loading.set(true);
       this.error.set('');
     }
-    const range = this.toApiRange(this.range());
+    const range = this.range();
     forkJoin({
       summary: this.dashboard.getSummary(),
       latency: this.dashboard.getLatency(range),
@@ -241,7 +237,7 @@ export class DashboardComponent {
     });
   }
 
-  private loadLatency(range: ApiRange): void {
+  private loadLatency(range: LatencyRange): void {
     this.latencyLoading.set(true);
     this.dashboard.getLatency(range).subscribe({
       next: series => {
@@ -255,10 +251,6 @@ export class DashboardComponent {
     });
   }
 
-  private toApiRange(range: Range): ApiRange {
-    return range === '1H' ? '1h' : range === '7J' ? '7d' : '24h';
-  }
-
   private eventTypeLabel(type: RecentEvent['type']): string {
     const labels: Record<RecentEvent['type'], string> = {
       incident_opened: 'Incident ouvert',
@@ -267,6 +259,8 @@ export class DashboardComponent {
       check_fail: 'Échec de vérification',
       site_added: 'Site ajouté',
       site_paused: 'Site en pause',
+      site_resumed: 'Surveillance reprise',
+      ssl_expiring: 'Certificat bientôt expiré',
     };
     return labels[type];
   }

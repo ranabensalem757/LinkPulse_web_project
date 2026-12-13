@@ -210,6 +210,26 @@
   font-size: 0.85rem;
 }
 
+/* Choix de la période de la courbe (5 min → 7 j) */
+.ranges {
+  @include segmented;
+  flex-wrap: wrap;
+}
+
+.ranges button {
+  @include segment;
+  min-width: 46px;
+  white-space: nowrap;
+}
+
+.ranges button.is-active {
+  @include selected;
+}
+
+.panel > .legend {
+  margin-top: 12px;
+}
+
 .legend {
   display: flex;
   gap: 14px;

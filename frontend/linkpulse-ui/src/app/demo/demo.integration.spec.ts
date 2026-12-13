@@ -39,7 +39,7 @@ describe('Independent demo mode', () => {
 
     const rangeTab = Array.from(
       harness.fixture.nativeElement.querySelectorAll('[role="tab"]') as NodeListOf<HTMLButtonElement>,
-    ).find(button => button.textContent?.trim() === '1H');
+    ).find(button => button.textContent?.trim() === '15 min');
     rangeTab?.click();
     harness.fixture.detectChanges();
     expect(rangeTab?.getAttribute('aria-selected')).toBe('true');

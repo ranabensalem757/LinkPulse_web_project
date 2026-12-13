@@ -35,11 +35,21 @@ describe('authInterceptor', () => {
     localStorage.removeItem('lp_token');
   });
 
-  it('adds the Bearer token to /api calls', () => {
+  it('sends the session cookie and the CSRF header on /api calls, never a token', () => {
     http.get('/api/sites').subscribe();
     const req = backend.expectOne('/api/sites');
-    expect(req.request.headers.get('Authorization')).toBe('Bearer jeton-123');
+    expect(req.request.withCredentials).toBe(true);
+    expect(req.request.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
+    expect(req.request.headers.has('Authorization')).toBe(false);
     req.flush([]);
+  });
+
+  it('leaves non-API requests untouched', () => {
+    http.get('/assets/data.json').subscribe();
+    const req = backend.expectOne('/assets/data.json');
+    expect(req.request.withCredentials).toBe(false);
+    expect(req.request.headers.has('X-Requested-With')).toBe(false);
+    req.flush({});
   });
 
   it('logs out and redirects to /login with returnUrl on a 401', () => {
@@ -112,10 +122,8 @@ describe('AuthService.validateSession', () => {
     expect(auth.isAuthenticated()).toBe(true);
   });
 
-  it('drops a user without token without calling the server', async () => {
-    localStorage.removeItem('lp_token');
-    await auth.validateSession();
-    backend.expectNone('/api/me');
-    expect(auth.isAuthenticated()).toBe(false);
+  it('forgets the old localStorage token (the session is now an httpOnly cookie)', () => {
+    expect(auth.isAuthenticated()).toBe(true);
+    expect(localStorage.getItem('lp_token')).toBeNull();
   });
 });
