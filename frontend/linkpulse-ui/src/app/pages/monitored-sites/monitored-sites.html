@@ -20,7 +20,7 @@
     <app-error-state title="Sites indisponibles" [description]="error()" (retry)="load()" />
   } @else {
     @if (notice()) {
-      <p class="notice" role="status">{{ notice() }}</p>
+      <p class="notice toast-notice" role="status">{{ notice() }}</p>
     }
 
     <div class="metrics">

@@ -1,40 +1,138 @@
-<section class="hero" id="hero">
-  <div class="hero__copy">
-    <p class="eyebrow"><span></span> Surveillance simplifiée · v1</p>
-    <h1 id="hero-title">
-      Surveillez vos sites web<br />
-      en toute sérénité, sans<br />
-      jargon ni fausses<br />
-      alertes.
-    </h1>
-    <p class="lede">
-      Détection des pannes, diagnostics clairs et alertes vérifiées pour les équipes modernes.
-    </p>
-    <div class="hero__actions">
-      <a routerLink="/login" [queryParams]="{ tab: 'register' }" class="btn btn--primary">
-        Commencer gratuitement
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M5 12h14M13 6l6 6-6 6"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </a>
-      <a routerLink="/demo/dashboard" class="btn btn--ghost">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6" />
-          <path d="m10 9 6 3-6 3V9Z" fill="currentColor" />
-        </svg>
-        Voir la démo
-      </a>
+<section class="hero" id="hero" #hero aria-labelledby="hero-title">
+  <div class="hero__sticky" [style.--p]="heroProgress()">
+    <div class="hero__words" aria-hidden="true">
+      <p class="hero__word hero__word--a">PULSE</p>
+      <p class="hero__word hero__word--b">LINK·LINK</p>
     </div>
+
+    <div class="hero__grid">
+      <div class="hero__copy">
+        <p class="live-pill pop">
+          <span class="live-pill__dot"><i></i></span>
+          Surveillance simplifiée · v1
+        </p>
+        <h1 id="hero-title">
+          <span class="pop" style="animation-delay: 0.05s">Surveillez vos sites web</span>
+          <span class="it it--shine pop" style="animation-delay: 0.2s">en toute sérénité,</span>
+          <span class="hero__muted pop" style="animation-delay: 0.35s">sans jargon ni fausses alertes.</span>
+        </h1>
+        <p class="lede pop" style="animation-delay: 0.5s">
+          Détection des pannes, diagnostics clairs et alertes vérifiées pour les équipes modernes.
+          Faites défiler : on ouvre la boîte.
+        </p>
+        <div class="hero__actions pop" style="animation-delay: 0.65s">
+          <a routerLink="/login" [queryParams]="{ tab: 'register' }" class="btn btn--primary">
+            Commencer gratuitement
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M5 12h14M13 6l6 6-6 6"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </a>
+          <a routerLink="/demo/dashboard" class="btn btn--ghost">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6" />
+              <path d="m10 9 6 3-6 3V9Z" fill="currentColor" />
+            </svg>
+            Voir la démo
+          </a>
+        </div>
+      </div>
+
+      <app-stack-hero [progress]="heroProgress()" />
+    </div>
+
+    <p class="hero__hint" aria-hidden="true" [style.opacity]="hintOpacity()">
+      <span><i></i></span>
+      faites défiler pour ouvrir
+    </p>
+  </div>
+</section>
+
+<section class="figures" aria-label="Chiffres clés">
+  @for (figure of keyFigures; track figure.value; let i = $index) {
+    <article class="key-figure" appReveal [style.transition-delay.ms]="i * 90">
+      <strong>{{ figure.value }}</strong>
+      <span>{{ figure.label }}</span>
+    </article>
+  }
+</section>
+
+@defer (on immediate) {
+  <section class="block" id="features" aria-labelledby="features-title">
+    <p class="section-label"><i></i>01 — Ce qu'il fait</p>
+    <h2 id="features-title">
+      Pourquoi LinkPulse : <span class="it">l’antidote</span> à la panique technique.
+    </h2>
+    <p class="block__lede">
+      Fini les alertes indéchiffrables en pleine nuit et les faux signaux d’alarme. La télémétrie
+      brute devient une décision claire.
+    </p>
+    <div class="features">
+      @for (feature of features; track feature.title; let i = $index) {
+        <article class="feature-card" appReveal [style.transition-delay.ms]="i * 90">
+          <span class="feature-card__num">0{{ i + 1 }}</span>
+          <h3>{{ feature.title }}</h3>
+          <p>{{ feature.text }}</p>
+          <a routerLink="/" fragment="how-it-works">{{ feature.link }} <span aria-hidden="true">→</span></a>
+        </article>
+      }
+    </div>
+  </section>
+} @placeholder {
+  <app-loading-state message="Chargement des fonctionnalités…" variant="skeleton" />
+}
+
+@defer (on viewport) {
+  <section class="block block--center" id="demo" aria-labelledby="demo-title">
+    <p class="section-label section-label--center"><i></i>02 — En vidéo</p>
+    <h2 id="demo-title">Une panne, du début à la fin. <span class="it">En 36 secondes.</span></h2>
+    <p class="block__lede">
+      Le ping, l'alerte, le diagnostic, le retour à la normale. Cliquez sur un chapitre ou sur la
+      barre pour avancer.
+    </p>
+    <app-demo-video />
+  </section>
+} @placeholder {
+  <div class="video-placeholder" id="demo" aria-hidden="true"></div>
+}
+
+@defer (on immediate) {
+  <section class="block" id="how-it-works" aria-labelledby="how-title">
+    <p class="section-label"><i></i>03 — Comment ça marche</p>
+    <h2 id="how-title">Opérationnel en quelques minutes, <span class="it">montre en main.</span></h2>
+    <p class="block__lede">
+      Aucun agent à installer sur vos serveurs, aucune configuration complexe requise.
+    </p>
+    <div class="steps">
+      @for (step of steps; track step.number; let i = $index) {
+        <article class="step" appReveal [style.transition-delay.ms]="i * 120">
+          <span class="step__num">{{ step.number }}</span>
+          <h3>{{ step.title }}</h3>
+          <p>{{ step.text }}</p>
+        </article>
+      }
+    </div>
+  </section>
+} @placeholder {
+  <app-loading-state message="Chargement des étapes…" variant="skeleton" />
+}
+
+<section class="block result" aria-labelledby="result-title">
+  <div class="result__copy">
+    <p class="section-label"><i></i>04 — Le résultat</p>
+    <h2 id="result-title">Une console qui <span class="it">respire</span> avec vos sites.</h2>
+    <p class="block__lede">
+      Disponibilité, temps de réponse et incidents au même endroit, expliqués en français.
+    </p>
   </div>
 
-  <aside class="preview" id="architecture" aria-label="Aperçu de la console">
+  <aside class="preview" id="architecture" aria-label="Aperçu de la console" appReveal>
     <header class="preview__head">
       <div>
         <p class="preview__kicker">Console de supervision</p>
@@ -66,65 +164,22 @@
         <span>12 sondes actives</span>
       </div>
     </div>
+    <div class="preview__toast float" aria-hidden="true">
+      <div class="toast toast--mini k-ok">
+        <span class="toast__ic">✓</span>
+        <div class="toast__body">
+          <p class="toast__title">blog.net est de retour</p>
+          <p class="toast__meta">panne de 22 min · rapport prêt</p>
+        </div>
+      </div>
+    </div>
   </aside>
 </section>
 
-<section class="figures" aria-label="Chiffres clés">
-  @for (figure of keyFigures; track figure.value) {
-    <article class="key-figure">
-      <strong>{{ figure.value }}</strong>
-      <span>{{ figure.label }}</span>
-    </article>
-  }
-</section>
-
 @defer (on immediate) {
-  <section class="block" id="features" aria-labelledby="features-title">
-    <p class="block__kicker">Repenser votre visibilité</p>
-    <h2 id="features-title">Pourquoi LinkPulse : l’antidote à la panique technique.</h2>
-    <p class="block__lede">
-      Fini les alertes indéchiffrables en pleine nuit et les faux signaux d’alarme. La télémétrie
-      brute devient une décision claire.
-    </p>
-    <div class="features">
-      @for (feature of features; track feature.title) {
-        <article class="feature-card" appReveal>
-          <h3>{{ feature.title }}</h3>
-          <p>{{ feature.text }}</p>
-          <a routerLink="/" fragment="how-it-works">{{ feature.link }}</a>
-        </article>
-      }
-    </div>
-  </section>
-} @placeholder {
-  <app-loading-state message="Chargement des fonctionnalités…" variant="skeleton" />
-}
-
-@defer (on immediate) {
-  <section class="block" id="how-it-works">
-    <p class="block__kicker">Mis en place en quelques minutes</p>
-    <h2>Opérationnel en quelques minutes, montre en main</h2>
-    <p class="block__lede">
-      Aucun agent à installer sur vos serveurs, aucune configuration complexe requise.
-    </p>
-    <div class="steps">
-      @for (step of steps; track step.number) {
-        <article class="step">
-          <span class="step__num">{{ step.number }}</span>
-          <h3>{{ step.title }}</h3>
-          <p>{{ step.text }}</p>
-        </article>
-      }
-    </div>
-  </section>
-} @placeholder {
-  <app-loading-state message="Chargement des étapes…" variant="skeleton" />
-}
-
-@defer (on immediate) {
-  <section class="cta">
+  <section class="cta" appReveal>
     <div>
-      <h2>Prêt à sécuriser la disponibilité de vos applications ?</h2>
+      <h2>Prêt à sécuriser la disponibilité de vos <span class="it">applications ?</span></h2>
       <p>
         Rejoignez les équipes qui suivent leurs sites avant que les utilisateurs ne signalent une
         panne.

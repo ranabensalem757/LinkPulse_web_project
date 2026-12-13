@@ -1,4 +1,6 @@
 <div class="public-layout">
+  <app-ambient-bg />
+
   <header class="pub-header">
     <a routerLink="/" class="brand" aria-label="LinkPulse — Accueil">
       <span class="logo-mark" aria-hidden="true">
@@ -22,6 +24,7 @@
       <a routerLink="/" (click)="closeMenu()">Accueil</a>
       <a href="#features" (click)="closeMenu()">Fonctionnalités</a>
       <a href="#how-it-works" (click)="closeMenu()">Comment ça marche</a>
+      <a href="#demo" (click)="closeMenu()">Démo</a>
       <a routerLink="/login" (click)="closeMenu()">Connexion</a>
     </nav>
 

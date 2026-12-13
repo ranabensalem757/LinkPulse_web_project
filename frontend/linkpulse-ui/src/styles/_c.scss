@@ -1,0 +1,112 @@
+// Direction C — shared mixins for component stylesheets.
+// Use from a component: @use '../../../styles/c' as *;
+// Mixins only print CSS where they are included, so they don't count against the budget elsewhere.
+
+// Frosted glass card
+@mixin glass($radius: 20px) {
+  background: linear-gradient(180deg, rgba(16, 35, 56, 0.62), rgba(7, 26, 46, 0.62));
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--clr-border);
+  border-radius: $radius;
+  box-shadow: inset 0 1px 0 rgba(217, 233, 255, 0.05);
+}
+
+// Card that lifts a little on hover
+@mixin lift {
+  transition:
+    transform 0.3s var(--ease-spring),
+    border-color 0.2s ease,
+    box-shadow 0.3s ease;
+
+  &:hover {
+    transform: translateY(-3px);
+    border-color: var(--clr-border-strong);
+    box-shadow: 0 22px 44px -24px rgba(0, 0, 0, 0.7);
+  }
+}
+
+// Selected tab / filter / nav item
+@mixin selected {
+  background: var(--clr-selected-bg);
+  color: var(--clr-text);
+  box-shadow: inset 0 0 0 1px var(--clr-selected-ring);
+}
+
+// Segmented control container (tabs, ranges, filters)
+@mixin segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--clr-input);
+  border: 1px solid var(--clr-border);
+}
+
+// Button inside a segmented control
+@mixin segment {
+  border: 0;
+  background: transparent;
+  color: var(--clr-text-muted);
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font: 600 0.82rem/1 var(--font-display);
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+
+  &:hover {
+    color: var(--clr-text);
+  }
+}
+
+// Text input / select
+@mixin field {
+  min-height: 44px;
+  border-radius: 14px;
+  border: 1px solid var(--clr-border-strong);
+  background: var(--clr-input);
+  color: var(--clr-text);
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &:focus,
+  &:focus-within {
+    border-color: var(--clr-accent);
+    box-shadow: 0 0 0 4px rgba(173, 198, 255, 0.12);
+    outline: none;
+  }
+}
+
+// Small uppercase label above a value
+@mixin caps {
+  font: 500 0.7rem/1.3 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--clr-text-muted);
+}
+
+// Large number
+@mixin figure($size: 2.2rem) {
+  font-family: var(--font-display);
+  font-size: $size;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+// Pulsing status dot
+@mixin pulse-dot($color: var(--clr-online)) {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: $color;
+  animation: lp-pulse 2s ease-in-out infinite;
+}
+
+// Page title block shared by the console pages
+@mixin page-title {
+  h1 {
+    margin: 0;
+    font-size: clamp(1.9rem, 3vw, 2.5rem);
+    line-height: 1.05;
+  }
+}

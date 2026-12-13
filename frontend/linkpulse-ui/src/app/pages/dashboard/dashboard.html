@@ -8,22 +8,36 @@
       (retry)="retry()" />
   } @else if (summary(); as s) {
     @if (s.hasActiveIncident) {
-      <div class="banner" role="alert">
-        <div class="banner__icon" aria-hidden="true">!</div>
-        <div>
-          <p class="banner__kicker">Incident critique en cours</p>
-          <p class="banner__text">
-            {{ s.activeIncidentSiteName }} — vérifiez l'état du service et les dernières preuves.
-          </p>
+      <div class="toast-stack" tabindex="0" aria-label="Notifications récentes, survolez pour tout voir">
+        <div class="toast toast--row toast-in k-bad" role="alert">
+          <span class="toast__ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.8v5M12 16v.4" /></svg>
+          </span>
+          <div class="toast__body">
+            <p class="toast__title">{{ s.activeIncidentSiteName }} ne répond plus</p>
+            <p class="toast__meta">Incident critique en cours · vérifiez les dernières preuves</p>
+          </div>
+          <div class="toast__acts">
+            @if (isDemo) {
+              <button type="button" class="tbtn tbtn--p" (click)="showDemoUnavailable()">Diagnostic désactivé</button>
+            } @else {
+              <a routerLink="/diagnostic" class="tbtn tbtn--p">Diagnostiquer</a>
+            }
+            <a [routerLink]="routePrefix + '/incidents'" class="tbtn">Détails</a>
+          </div>
         </div>
-        <div class="banner__actions">
-          <a [routerLink]="routePrefix + '/incidents'" class="btn btn--ghost">Détails</a>
-          @if (isDemo) {
-            <button type="button" class="btn btn--light" (click)="showDemoUnavailable()">Diagnostic désactivé</button>
-          } @else {
-            <a routerLink="/diagnostic" class="btn btn--light">Diagnostiquer</a>
-          }
-        </div>
+        @for (event of events().slice(0, 2); track event.id) {
+          <div [class]="'toast toast--row ' + toastKind(event.severity)">
+            <span class="toast__ic" aria-hidden="true">{{ toastIcon(event.severity) }}</span>
+            <div class="toast__body">
+              <p class="toast__title">{{ event.siteName }}</p>
+              <p class="toast__meta">{{ event.message }}</p>
+            </div>
+          </div>
+        }
+        @if (events().length > 0) {
+          <p class="toast-stack__hint" aria-hidden="true">+{{ events().slice(0, 2).length }} notifications · survolez pour tout voir</p>
+        }
       </div>
     }
 
@@ -180,7 +194,7 @@
         <span>{{ journal().length }} événements affichés</span>
         <button type="button" aria-label="Exporter les données en CSV" (click)="exportCsv()">Exporter CSV</button>
       </footer>
-      @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+      @if (notice()) { <p class="notice toast-notice" role="status">{{ notice() }}</p> }
     </section>
   }
 </section>

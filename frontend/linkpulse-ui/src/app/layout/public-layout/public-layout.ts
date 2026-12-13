@@ -1,9 +1,10 @@
 import { Component, HostListener, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+import { AmbientBgComponent } from '../../shared/ambient-bg/ambient-bg';
 
 @Component({
   selector: 'app-public-layout',
-  imports: [RouterOutlet, RouterLink],
+  imports: [RouterOutlet, RouterLink, AmbientBgComponent],
   templateUrl: './public-layout.html',
   styleUrl: './public-layout.scss',
 })

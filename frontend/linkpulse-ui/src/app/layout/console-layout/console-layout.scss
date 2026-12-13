@@ -1,9 +1,9 @@
 .console-layout {
+  position: relative;
+  isolation: isolate;
   display: flex;
   min-height: 100vh;
-  background:
-    radial-gradient(900px 420px at 80% -10%, rgba(47, 109, 246, 0.08), transparent 60%),
-    var(--clr-bg);
+  background: var(--clr-bg);
 }
 
 .console-layout__main {
@@ -14,9 +14,11 @@
 }
 
 .console-layout__content {
-  padding: 8px 28px 36px;
+  padding: 8px 28px 40px;
 }
 
 @media (max-width: 768px) {
-  .console-layout__content { padding: 8px 16px 28px; }
+  .console-layout__content {
+    padding: 8px 16px 28px;
+  }
 }

@@ -67,6 +67,15 @@ export class DashboardComponent {
     if (!this.isDemo) autoRefresh(() => this.loadAll(true));
   }
 
+  /** Notification colour for a journal event: red = down, green = recovered, blue = information. */
+  protected toastKind(severity: RecentEvent['severity']): string {
+    return { critical: 'k-bad', warning: 'k-info', info: 'k-mute', success: 'k-ok' }[severity];
+  }
+
+  protected toastIcon(severity: RecentEvent['severity']): string {
+    return { critical: '!', warning: 'i', info: 'i', success: '✓' }[severity];
+  }
+
   protected readonly services = computed<ServiceRow[]>(() =>
     this.sites().map(site => {
       const state: ServiceRow['state'] =

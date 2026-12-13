@@ -24,7 +24,7 @@
       title="Aucun incident enregistré"
       description="Tous les sites surveillés répondent correctement pour le moment." />
   } @else {
-    @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+    @if (notice()) { <p class="notice toast-notice" role="status">{{ notice() }}</p> }
 
     <div class="metrics">
       <article>

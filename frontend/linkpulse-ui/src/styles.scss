@@ -1,4 +1,7 @@
-/* Design tokens extracted from the Objectif 2 visual reference. */
+@use 'styles/demo-video';
+
+/* LinkPulse — direction C.
+   Same palette as before; only the type, buttons, notifications and motion changed. */
 :root {
   --clr-bg: #051424;
   --clr-bg-elevated: #071a2e;
@@ -19,13 +22,24 @@
   --clr-text-faint: #829bb6;
   --clr-border: rgba(173, 198, 255, 0.12);
   --clr-border-strong: rgba(173, 198, 255, 0.2);
-  --font-sans: 'Manrope', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Courier New', monospace;
+
+  /* Selected state: action blue as a tint with an outline */
+  --clr-selected-bg: rgba(2, 103, 184, 0.34);
+  --clr-selected-ring: rgba(10, 122, 214, 0.95);
+
+  --font-sans: 'Geist', system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Geist', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', 'Cascadia Mono', 'Courier New', monospace;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
   --sidebar-w: 248px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
   --shadow-sm: 0 8px 18px rgba(2, 13, 28, 0.18);
   --shadow-md: 0 14px 32px rgba(2, 13, 28, 0.28);
   --shadow-lg: 0 30px 70px rgba(2, 13, 28, 0.38);
@@ -57,6 +71,7 @@ html {
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -64,7 +79,8 @@ body {
   background: var(--clr-bg);
   color: var(--clr-text);
   min-height: 100vh;
-  line-height: 1.5;
+  line-height: 1.55;
+  font-feature-settings: 'ss01';
 }
 
 h1,
@@ -73,6 +89,15 @@ h3,
 h4,
 p {
   margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-optical-sizing: auto;
 }
 
 button,
@@ -98,81 +123,573 @@ svg {
   max-width: 100%;
 }
 
+::selection {
+  background: rgba(173, 198, 255, 0.3);
+}
+
 body,
 .mono,
 .metric__value,
-.metric strong,
 .big,
-.preview__stats strong,
-.stat-row strong,
-td,
-.bar,
-.progress {
+td {
   font-variant-numeric: tabular-nums;
 }
 
-.btn,
-.card,
-.metric,
-.panel,
-.table-card,
-.feature-card,
-.step,
-.key-figure,
-.action,
-.icon-btn {
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* ---------- Accent words ---------- */
+/* <span class="it">respire.</span> : serif italic, green */
+.it {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  padding-right: 0.06em;
+  color: var(--clr-online);
+}
+
+/* Same, with a slow shimmer */
+.it--shine {
+  background: linear-gradient(90deg, var(--clr-online) 0%, var(--clr-accent) 45%, var(--clr-online) 90%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: lp-shine 6s linear infinite;
+}
+
+@keyframes lp-shine {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Numbered section label: <p class="section-label"><i></i>01 — Ce qu'il fait</p> */
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  font: 500 12px/1.2 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--clr-text-muted);
+}
+
+.section-label i {
+  flex: none;
+  width: 26px;
+  height: 1px;
+  background: var(--clr-online);
+}
+
+.section-label--center {
+  justify-content: center;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--clr-text);
+  font: 600 0.95rem/1 var(--font-display);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
   transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    border-color 0.2s ease;
+    transform 0.25s var(--ease-spring),
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-.btn:hover,
-.card:hover,
-.metric:hover,
-.panel:hover,
-.table-card:hover,
-.feature-card:hover,
-.step:hover,
-.key-figure:hover,
-.action:hover {
+.btn svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.25s var(--ease-spring);
+}
+
+.btn:hover svg:last-child {
+  transform: translateX(3px);
+}
+
+.btn:disabled {
+  opacity: 0.65;
+  cursor: progress;
+  transform: none;
+}
+
+/* Primary: periwinkle accent with navy text */
+.btn--primary {
+  background: var(--clr-accent);
+  border-color: var(--clr-accent);
+  color: var(--clr-bg);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 0 rgba(2, 103, 184, 0.25),
+    0 12px 30px -12px rgba(173, 198, 255, 0.6);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--clr-text);
+  border-color: var(--clr-text);
   transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
 }
 
-router-outlet + * {
-  animation: route-fade 0.2s ease-out;
+/* Secondary: outline only */
+.btn--ghost,
+.btn--light {
+  background: transparent;
+  border-color: var(--clr-border-strong);
+  color: var(--clr-text);
 }
 
-@keyframes route-fade {
+.btn--ghost:hover:not(:disabled),
+.btn--light:hover:not(:disabled) {
+  border-color: var(--clr-accent);
+  background: rgba(173, 198, 255, 0.06);
+  transform: translateY(-2px);
+}
+
+.btn--sm {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 11px;
+  font-size: 0.85rem;
+}
+
+/* ---------- Notifications (toasts) ---------- */
+.toast {
+  --k: var(--clr-accent);
+  --kb: rgba(2, 103, 184, 0.32);
+  --kl: rgba(173, 198, 255, 0.3);
+  --k2: rgba(2, 103, 184, 0.24);
+  position: relative;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px 16px 16px 14px;
+  border-radius: 18px;
+  overflow: hidden;
+  color: var(--clr-text);
+  text-align: left;
+  background: linear-gradient(180deg, rgba(16, 35, 56, 0.97), rgba(7, 26, 46, 0.97));
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(173, 198, 255, 0.16);
+  box-shadow:
+    0 24px 48px -20px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(217, 233, 255, 0.07);
+}
+
+.toast::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(140% 120% at 0 0, var(--k2), transparent 45%);
+}
+
+.toast__ic {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--kb);
+  color: var(--k);
+  box-shadow: inset 0 0 0 1px var(--kl);
+  font: 700 15px/1 var(--font-display);
+}
+
+.toast__ic svg {
+  width: 18px;
+  height: 18px;
+}
+
+.toast__body {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.toast__title {
+  margin: 0;
+  font: 600 15px/1.3 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.toast__meta {
+  margin: 3px 0 0;
+  font: 400 12px/1.45 var(--font-mono);
+  color: var(--clr-text-muted);
+}
+
+.toast__time {
+  position: relative;
+  flex: none;
+  font: 400 11px/1.6 var(--font-mono);
+  color: var(--clr-text-muted);
+  white-space: nowrap;
+}
+
+.toast__acts {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.toast--row {
+  align-items: center;
+}
+
+.toast--row .toast__acts {
+  margin: 0;
+}
+
+.toast--mini {
+  padding: 9px 14px 9px 9px;
+  border-radius: 14px;
+  gap: 10px;
+  align-items: center;
+}
+
+.toast--mini .toast__ic {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.toast--mini .toast__ic svg {
+  width: 16px;
+  height: 16px;
+}
+
+.toast--mini .toast__title {
+  font-size: 13px;
+}
+
+.toast--mini .toast__meta {
+  font-size: 11px;
+  margin-top: 1px;
+}
+
+.k-ok {
+  --k: var(--clr-online);
+  --kb: var(--clr-online-dim);
+  --kl: rgba(78, 222, 163, 0.35);
+  --k2: rgba(78, 222, 163, 0.13);
+}
+
+.k-bad {
+  --k: var(--clr-offline-strong);
+  --kb: var(--clr-incident-bg);
+  --kl: var(--clr-incident-line);
+  --k2: rgba(255, 141, 134, 0.16);
+  border-color: var(--clr-incident-line);
+}
+
+.k-info {
+  --k: var(--clr-accent);
+  --kb: rgba(2, 103, 184, 0.32);
+  --kl: rgba(173, 198, 255, 0.3);
+  --k2: rgba(2, 103, 184, 0.24);
+}
+
+.k-mute {
+  --k: var(--clr-text-muted);
+  --kb: var(--clr-surface-2);
+  --kl: rgba(173, 198, 255, 0.16);
+  --k2: transparent;
+}
+
+/* Small buttons inside a notification */
+.tbtn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font: 600 13px/1 var(--font-display);
+  border: 1px solid rgba(173, 198, 255, 0.22);
+  background: transparent;
+  color: var(--clr-text);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.tbtn:hover {
+  border-color: var(--clr-accent);
+}
+
+.tbtn--p {
+  background: var(--clr-accent);
+  border-color: var(--clr-accent);
+  color: var(--clr-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.tbtn--p:hover {
+  background: var(--clr-text);
+}
+
+.toast-in {
+  animation: lp-toast-in 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+
+@keyframes lp-toast-in {
   from {
     opacity: 0;
+    transform: translateX(40px) scale(0.94);
+  }
+  60% {
+    opacity: 1;
+    transform: translateX(-4px) scale(1);
   }
   to {
     opacity: 1;
+    transform: none;
   }
 }
 
+/* A status message shown as a notification in the bottom-right corner.
+   Used on the existing "notice" messages: <p class="notice toast-notice">…</p> */
+.toast-notice {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(420px, calc(100vw - 32px));
+  margin: 0 !important;
+  padding: 14px 18px 14px 14px;
+  border-radius: 16px;
+  color: var(--clr-text) !important;
+  font: 500 14px/1.4 var(--font-sans) !important;
+  background: linear-gradient(180deg, rgba(16, 35, 56, 0.97), rgba(7, 26, 46, 0.97));
+  border: 1px solid rgba(78, 222, 163, 0.3);
+  box-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.75);
+  animation:
+    lp-toast-in 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.1) both,
+    lp-toast-out 0.4s ease 7s forwards;
+}
+
+.toast-notice::before {
+  content: '✓';
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--clr-online-dim);
+  color: var(--clr-online);
+  box-shadow: inset 0 0 0 1px rgba(78, 222, 163, 0.35);
+  font: 700 13px/1 var(--font-display);
+}
+
+@keyframes lp-toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+    visibility: hidden;
+  }
+}
+
+/* Three notifications stacked; they fan out on hover or keyboard focus */
+.toast-stack {
+  position: relative;
+  z-index: 10;
+  padding-bottom: 22px;
+}
+
+.toast-stack > .toast {
+  min-height: 76px;
+  align-items: center;
+  transition:
+    transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1),
+    opacity 0.35s;
+}
+
+.toast-stack > .toast:nth-child(1) {
+  z-index: 3;
+}
+
+.toast-stack > .toast:nth-child(n + 2) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+}
+
+.toast-stack > .toast:nth-child(2) {
+  z-index: 2;
+  transform: translateY(11px) scale(0.975);
+  opacity: 0.75;
+}
+
+.toast-stack > .toast:nth-child(3) {
+  z-index: 1;
+  transform: translateY(22px) scale(0.95);
+  opacity: 0.45;
+}
+
+.toast-stack:is(:hover, :focus-within) > .toast:nth-child(2) {
+  transform: translateY(86px);
+  opacity: 1;
+}
+
+.toast-stack:is(:hover, :focus-within) > .toast:nth-child(3) {
+  transform: translateY(172px);
+  opacity: 1;
+}
+
+.toast-stack__hint {
+  position: absolute;
+  left: 18px;
+  bottom: 0;
+  margin: 0;
+  font: 400 11px/1 var(--font-mono);
+  color: var(--clr-text-muted);
+  transition: opacity 0.2s;
+}
+
+.toast-stack:is(:hover, :focus-within) .toast-stack__hint {
+  opacity: 0;
+}
+
+/* ---------- Motion ---------- */
+/* Scroll reveal, driven by the appReveal directive */
+.app-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s var(--ease-out);
+}
+
+.app-reveal.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/* Elements that pop in once, staggered with an inline animation-delay */
+.pop {
+  animation: lp-pop 0.8s var(--ease-out) backwards;
+}
+
+@keyframes lp-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Shared keyframes, used by component stylesheets (global names are not renamed by Angular) */
+@keyframes lp-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(78, 222, 163, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(78, 222, 163, 0);
+  }
+}
+
+@keyframes lp-ring {
+  from {
+    transform: scale(0.2);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes lp-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes lp-grow-y {
+  from {
+    transform: scaleY(0.05);
+  }
+}
+
+/* Slow vertical float, for decorative notifications */
+.float {
+  animation: lp-float 6s ease-in-out infinite alternate;
+}
+
+@keyframes lp-float {
+  to {
+    transform: translateY(-10px);
+  }
+}
+
+router-outlet + * {
+  animation: lp-route-fade 0.35s var(--ease-out);
+}
+
+@keyframes lp-route-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The demo video is scrubbed with paused animations, so it keeps its keyframes. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
+  html {
+    scroll-behavior: auto;
+  }
+
+  :not(.demo-video *),
+  :not(.demo-video *)::before,
+  :not(.demo-video *)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
 
+/* ---------- Accessibility ---------- */
 .skip-link {
   position: absolute;
   left: 16px;
   top: -48px;
   z-index: 10000;
   padding: 8px 14px;
-  border-radius: 8px;
-  background: var(--clr-action);
-  color: #fff;
+  border-radius: 10px;
+  background: var(--clr-accent);
+  color: var(--clr-bg);
   font-weight: 700;
 }
 
@@ -193,10 +710,6 @@ router-outlet + * {
 }
 
 :focus-visible {
-  outline: 2px solid #8eb4ff;
+  outline: 2px solid var(--clr-accent);
   outline-offset: 2px;
-}
-
-.mono {
-  font-family: var(--font-mono);
 }

@@ -1,0 +1,54 @@
+<div class="scene">
+  <div class="stack" [style.transform]="stackTransform()">
+    <div class="stack__shadow" [style.transform]="'translateZ(-30px) scale(' + shadowScale() + ')'"></div>
+    @for (plate of plates(); track plate.key) {
+      <div class="plate" [class.is-lit]="plate.lit" [style.transform]="'translateZ(' + plate.z + 'px)'">
+        <span class="plate__sub">{{ plate.sub }}</span>
+        <span class="plate__row">
+          <b>{{ plate.key }}</b>
+          <span>{{ plate.lit ? '✓ ' + plate.value : '…' }}</span>
+        </span>
+      </div>
+    }
+    <div class="plate plate--cap" [style.transform]="'translateZ(' + capZ() + 'px)'">
+      <span class="plate__sub">votre site</span>
+      <b>{{ host() }}</b>
+    </div>
+  </div>
+
+  <div class="particles" aria-hidden="true" [style.opacity]="0.2 + progress() * 0.8">
+    @for (dot of particles; track $index) {
+      <i
+        [style.left.px]="dot.x"
+        [style.width.px]="dot.size"
+        [style.height.px]="dot.size"
+        [style.animation-duration.s]="dot.duration"
+        [style.animation-delay.s]="dot.delay"
+      ></i>
+    }
+  </div>
+
+  <div class="caption" aria-live="polite">
+    <p>{{ caption() }}</p>
+    <span><i [style.width.%]="progress() * 100"></i></span>
+  </div>
+
+  <div class="chip chip--a float" aria-hidden="true">
+    <div class="toast toast--mini k-ok">
+      <span class="toast__ic">✓</span>
+      <div class="toast__body">
+        <p class="toast__title">3 villes sur 3</p>
+        <p class="toast__meta">d'accord · 41 ms</p>
+      </div>
+    </div>
+  </div>
+  <div class="chip chip--b float" aria-hidden="true">
+    <div class="toast toast--mini k-info">
+      <span class="toast__ic">◷</span>
+      <div class="toast__body">
+        <p class="toast__title">Paris → 41 ms</p>
+        <p class="toast__meta">Francfort → 52 ms</p>
+      </div>
+    </div>
+  </div>
+</div>

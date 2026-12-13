@@ -1,0 +1,406 @@
+// Demo video (src/app/shared/demo-video). Global on purpose: the scenes use inline
+// `animation: dv-…` styles, and Angular renames keyframes declared inside component styles.
+
+app-demo-video {
+  display: block;
+}
+
+.demo-video {
+  position: relative;
+  max-width: 1152px;
+  margin: 0 auto;
+  border-radius: 28px;
+  overflow: hidden;
+  border: 1px solid var(--clr-border-strong);
+  background: var(--clr-input);
+  box-shadow:
+    0 50px 120px -40px rgba(2, 103, 184, 0.6),
+    0 0 0 8px rgba(173, 198, 255, 0.04);
+}
+
+.demo-video button {
+  font: inherit;
+}
+
+.demo-video:fullscreen {
+  max-width: none;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.dv-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background:
+    radial-gradient(70% 60% at 80% 0%, rgba(2, 103, 184, 0.28), transparent 60%),
+    radial-gradient(50% 50% at 0% 100%, rgba(78, 222, 163, 0.08), transparent 60%),
+    var(--clr-bg);
+}
+
+.dv-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1152px;
+  height: 648px;
+  overflow: hidden;
+  color: var(--clr-text);
+  transform: scale(var(--dv-scale, 1));
+  transform-origin: 0 0;
+}
+
+.dv-big-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 30;
+  width: 92px;
+  height: 92px;
+  margin: -46px 0 0 -46px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--clr-accent);
+  color: var(--clr-bg);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 12px rgba(173, 198, 255, 0.18),
+    0 20px 60px -10px rgba(0, 0, 0, 0.7);
+  transition: transform 0.25s var(--ease-spring);
+}
+
+.dv-big-play:hover {
+  transform: scale(1.06);
+}
+
+.dv-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  background: rgba(1, 15, 31, 0.94);
+  border-top: 1px solid var(--clr-border);
+}
+
+.dv-play,
+.dv-btn {
+  flex: none;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.dv-play {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  background: var(--clr-accent);
+  color: var(--clr-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.dv-btn {
+  border: 1px solid var(--clr-border-strong);
+  background: transparent;
+  color: var(--clr-text);
+  transition: border-color 0.2s;
+}
+
+.dv-btn:hover {
+  border-color: var(--clr-accent);
+}
+
+.dv-btn--text {
+  padding: 0 12px;
+  font: 400 12px/1 var(--font-mono) !important;
+}
+
+.dv-time,
+.dv-chapter {
+  font: 400 13px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dv-time {
+  min-width: 92px;
+  color: var(--clr-text);
+}
+
+.dv-chapter {
+  min-width: 150px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--clr-text-muted);
+}
+
+.dv-track {
+  position: relative;
+  flex: 1;
+  height: 28px;
+  cursor: pointer;
+  outline-offset: 4px;
+}
+
+.dv-track__rail,
+.dv-track__fill {
+  position: absolute;
+  left: 0;
+  top: 11px;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.dv-track__rail {
+  right: 0;
+  background: var(--clr-surface-2);
+}
+
+.dv-track__fill {
+  width: calc(var(--t) / 36 * 100%);
+  background: var(--clr-accent);
+}
+
+.dv-track__tick {
+  position: absolute;
+  top: 9px;
+  width: 3px;
+  height: 10px;
+  margin-left: -1px;
+  background: var(--clr-input);
+}
+
+.dv-track__thumb {
+  position: absolute;
+  top: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--clr-text);
+  box-shadow: 0 0 0 4px rgba(173, 198, 255, 0.25);
+  left: calc(var(--t) / 36 * 100% - 8px);
+}
+
+.dv-chapters {
+  max-width: 1152px;
+  margin: 14px auto 0;
+  display: flex;
+  gap: 10px;
+}
+
+.dv-chapters button {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(173, 198, 255, 0.14);
+  background: rgba(7, 26, 46, 0.5);
+  color: var(--clr-text-muted);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.dv-chapters button:hover {
+  border-color: var(--clr-border-strong);
+  color: var(--clr-text);
+}
+
+.dv-chapters button.is-active {
+  border-color: rgba(173, 198, 255, 0.6);
+  background: rgba(2, 103, 184, 0.3);
+  color: var(--clr-text);
+}
+
+.dv-chapters small {
+  display: block;
+  font: 400 11px/1.4 var(--font-mono);
+  opacity: 0.8;
+}
+
+.dv-chapters span {
+  display: block;
+  margin-top: 2px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+@media (max-width: 760px) {
+  .dv-chapter,
+  .dv-btn--text {
+    display: none;
+  }
+
+  .dv-controls {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .dv-chapters {
+    overflow-x: auto;
+  }
+
+  .dv-chapters button {
+    flex: 0 0 160px;
+  }
+}
+
+// ---- Keyframes used by the scenes (inline styles in demo-video.html) ----
+@keyframes dv-vfi {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dv-vfo {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes dv-vup {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dv-vtin {
+  from {
+    opacity: 0;
+    transform: translateX(70px) scale(0.94);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(-4px) scale(1);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dv-vtype {
+  from {
+    width: 0;
+  }
+  to {
+    width: 10ch;
+  }
+}
+
+@keyframes dv-vcurA {
+  from {
+    transform: translate(990px, 600px);
+  }
+  to {
+    transform: translate(790px, 284px);
+  }
+}
+
+@keyframes dv-vcurB {
+  from {
+    transform: translate(560px, 580px);
+  }
+  to {
+    transform: translate(834px, 146px);
+  }
+}
+
+@keyframes dv-vpress {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: scale(0.92);
+  }
+}
+
+@keyframes dv-vrip {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  2% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@keyframes dv-vshake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+@keyframes dv-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes dv-ring {
+  from {
+    transform: scale(0.2);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes dv-growy {
+  from {
+    transform: scaleY(0.05);
+  }
+}
+
+@keyframes dv-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes dv-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}

@@ -6,9 +6,30 @@
     LinkPulse
   </a>
 
+  <div class="auth-chips" aria-hidden="true">
+    <div class="auth-chip auth-chip--a float">
+      <div class="toast toast--mini k-ok">
+        <span class="toast__ic">✓</span>
+        <div class="toast__body">
+          <p class="toast__title">3 villes sur 3</p>
+          <p class="toast__meta">d'accord · 41 ms</p>
+        </div>
+      </div>
+    </div>
+    <div class="auth-chip auth-chip--b float">
+      <div class="toast toast--mini k-info">
+        <span class="toast__ic">◷</span>
+        <div class="toast__body">
+          <p class="toast__title">Vérifié chaque minute</p>
+          <p class="toast__meta">jour et nuit, sans agent</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <section class="auth-card" aria-labelledby="auth-title">
     <p class="auth-kicker"><span></span> Console d’observabilité</p>
-    <h1 id="auth-title">Bon retour</h1>
+    <h1 id="auth-title">Bon <span class="it">retour.</span></h1>
     <p class="auth-lead">Accédez au monitoring en temps réel de vos clusters et métriques d’infrastructure.</p>
 
     <div class="tabs" role="tablist" aria-label="Mode de connexion">
@@ -74,7 +95,7 @@
         }
 
         @if (recoverySuccess()) {
-          <p class="form-note" role="status" style="color: #4ade80;">{{ recoverySuccess() }}</p>
+          <p class="form-note" role="status" style="color: var(--clr-online);">{{ recoverySuccess() }}</p>
         }
 
         @if (errorMsg()) { <p class="form-error" role="alert">{{ errorMsg() }}</p> }

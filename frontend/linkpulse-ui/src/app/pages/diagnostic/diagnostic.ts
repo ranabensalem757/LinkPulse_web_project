@@ -36,6 +36,8 @@ export class DiagnosticComponent implements OnInit {
   protected readonly error = signal('');
   protected readonly actionError = signal('');
   protected readonly result = signal<DiagnosticView | null>(null);
+  /** Layers shown while a diagnostic runs. */
+  protected readonly scanLayers = ['DNS', 'TCP', 'TLS', 'HTTP'];
 
   protected readonly selected = computed(() =>
     this.sites().find(site => site.id === this.selectedId()) ?? null,
