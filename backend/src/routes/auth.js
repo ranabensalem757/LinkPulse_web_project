@@ -5,10 +5,13 @@ const express = require('express');
 const {
   MIN_PASSWORD, MAX_PASSWORD, RESET_CODE_TTL_MS, RESET_CODE_MAX_ATTEMPTS, RESET_CODE_COOLDOWN_MS, EST_TEST
 } = require('../config');
-const { lireClients, sauverClients, trouverClientParEmail, trouverClientParId } = require('../stockage');
+const { transaction } = require('../db');
+const {
+  trouverClientParEmail, trouverClientParId, ajouterClient, changerMotDePasse, supprimerSessionsUtilisateur, codesReset
+} = require('../stockage');
 const {
   sha256, hashPassword, verifyPassword, needsMigration, fausseVerification, egalSecurise,
-  ouvrirSession, fermerSession, requireAuth, supprimerSessionsUtilisateur, codesReset
+  ouvrirSession, fermerSession, requireAuth
 } = require('../auth');
 const { envoyerCodeReset } = require('../mail');
 const { erreur, asyncRoute, limiteAuth, limiteReset } = require('../http');
@@ -32,7 +35,8 @@ router.post('/inscription', limiteAuth, asyncRoute('inscription', async (req, re
   if (!email || typeof password !== 'string' || !password) return erreur(res, 400, 'Email et mot de passe obligatoires.');
   if (!emailValide(email)) return erreur(res, 400, 'Adresse e-mail invalide.');
   if (!verifierLongueur(res, password)) return;
-  if (trouverClientParEmail(email)) return erreur(res, 409, 'Cet email possède déjà un compte.');
+  const dejaPris = 'Cet email possède déjà un compte.';
+  if (trouverClientParEmail(email)) return erreur(res, 409, dejaPris);
 
   const nouveauClient = {
     id: crypto.randomUUID(),
@@ -42,8 +46,8 @@ router.post('/inscription', limiteAuth, asyncRoute('inscription', async (req, re
     password: await hashPassword(password),
     dateInscription: new Date().toISOString()
   };
-  lireClients().push(nouveauClient);
-  sauverClients();
+  // Le hachage prend du temps : une inscription simultanée a pu prendre cet e-mail entre-temps.
+  if (!ajouterClient(nouveauClient)) return erreur(res, 409, dejaPris);
 
   ouvrirSession(res, nouveauClient);
   res.status(201).json({ succes: true, client: profil(nouveauClient) });
@@ -67,8 +71,7 @@ router.post('/connexion', limiteAuth, asyncRoute('connexion', async (req, res) =
   }
 
   if (needsMigration(client.password)) {
-    client.password = await hashPassword(password);
-    sauverClients();
+    changerMotDePasse(client.id, await hashPassword(password));
   }
 
   ouvrirSession(res, client);
@@ -135,9 +138,11 @@ router.post('/verify-reset-code', limiteReset, asyncRoute('verify-reset-code', a
   codesReset.supprimer(email);
   if (!client) return erreur(res, 400, invalide);
 
-  client.password = await hashPassword(newPassword);
-  sauverClients();
-  supprimerSessionsUtilisateur(client.id); // un mot de passe réinitialisé déconnecte tous les appareils
+  const hash = await hashPassword(newPassword);
+  transaction(() => {
+    changerMotDePasse(client.id, hash);
+    supprimerSessionsUtilisateur(client.id); // un mot de passe réinitialisé déconnecte tous les appareils
+  });
 
   res.json({ succes: true, message: 'Mot de passe modifié ! Vous pouvez maintenant vous connecter.' });
 }));

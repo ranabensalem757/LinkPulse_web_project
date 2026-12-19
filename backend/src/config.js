@@ -22,7 +22,9 @@ module.exports = {
   autoriserCiblesPrivees: () => env.ALLOW_PRIVATE_TARGETS === 'true',
   alertesEmailActives: () => env.ALERT_EMAILS !== 'false',
 
-  FICHIERS: {
+  FICHIER_BASE: path.join(DATA_DIR, 'linkpulse.db'),
+  // Ancien stockage : importé une seule fois au démarrage (voir import-json.js)
+  ANCIENS_FICHIERS: {
     clients: path.join(DATA_DIR, 'clients.json'),
     donnees: path.join(DATA_DIR, 'donnees.json'),
     sessions: path.join(DATA_DIR, 'sessions.json'),

@@ -2,30 +2,29 @@
 // STATISTIQUES — agrégats horaires conservés 30 jours (taux de disponibilité et
 // courbes 24 h / 7 j) + contrôles bruts pour les vues en minutes.
 const { MS_MINUTE, MS_HEURE, MS_30_JOURS, SEUIL_LENTEUR_MS } = require('./config');
+const { executer, lireUn, lireTous } = require('./db');
 
-const cleHeure = ts => new Date(Math.floor(ts / MS_HEURE) * MS_HEURE).toISOString();
+// Les dates sont stockées en ISO 8601 UTC : l'ordre alphabétique est l'ordre chronologique.
+const iso = ts => new Date(ts).toISOString();
+const cleHeure = ts => iso(Math.floor(ts / MS_HEURE) * MS_HEURE);
 const latenceExploitable = c => typeof c.responseTimeMs === 'number' && c.responseTimeMs > 0 && c.result !== 'timeout';
 
-function enregistrerStat(data, siteId, check) {
-  const parHeure = (data.hourly[siteId] ||= {});
-  const bucket = (parHeure[cleHeure(Date.parse(check.checkedAt))] ||= { t: 0, ok: 0, ms: 0, n: 0 });
-  bucket.t += 1;
-  if (check.success) bucket.ok += 1;
-  if (latenceExploitable(check)) { bucket.ms += check.responseTimeMs; bucket.n += 1; }
-
-  const limite = Date.now() - MS_30_JOURS;
-  for (const cle of Object.keys(parHeure)) {
-    if (Date.parse(cle) < limite) delete parHeure[cle];
-  }
+function enregistrerStat(siteId, check) {
+  const mesuree = latenceExploitable(check);
+  executer(
+    `INSERT INTO hourly_stats (site_id, hour, total, ok, latency_sum, latency_count) VALUES (?, ?, 1, ?, ?, ?)
+     ON CONFLICT(site_id, hour) DO UPDATE SET
+       total = total + 1, ok = ok + excluded.ok,
+       latency_sum = latency_sum + excluded.latency_sum, latency_count = latency_count + excluded.latency_count`,
+    siteId, cleHeure(Date.parse(check.checkedAt)), Boolean(check.success), mesuree ? check.responseTimeMs : 0, mesuree);
+  executer('DELETE FROM hourly_stats WHERE site_id = ? AND hour < ?', siteId, iso(Date.now() - MS_30_JOURS));
 }
 
-function disponibilite(parHeure = {}, dureeMs) {
-  const depuis = Date.now() - dureeMs;
-  let t = 0, ok = 0;
-  for (const [cle, b] of Object.entries(parHeure)) {
-    if (Date.parse(cle) + MS_HEURE > depuis) { t += b.t; ok += b.ok; }
-  }
-  return t ? Number(((ok / t) * 100).toFixed(2)) : 100;
+function disponibilite(siteId, dureeMs) {
+  const { total, ok } = lireUn(
+    'SELECT SUM(total) AS total, SUM(ok) AS ok FROM hourly_stats WHERE site_id = ? AND hour > ?',
+    siteId, iso(Date.now() - dureeMs - MS_HEURE));
+  return total ? Number(((ok / total) * 100).toFixed(2)) : 100;
 }
 
 /**
@@ -43,7 +42,7 @@ const CONFIG_SERIES = {
 const PLAGES = Object.keys(CONFIG_SERIES);
 
 /** Courbe de latence réelle : filtrée par horodatage et moyennée par tranche de temps. */
-function construireSerieLatence(data, siteIds, rangeDemande) {
+function construireSerieLatence(siteIds, rangeDemande) {
   const range = CONFIG_SERIES[rangeDemande] ? rangeDemande : '24h';
   const { duree, pas, source } = CONFIG_SERIES[range];
   const depuis = Date.now() - duree;
@@ -57,15 +56,15 @@ function construireSerieLatence(data, siteIds, rangeDemande) {
 
   for (const id of siteIds) {
     if (source === 'bruts') {
-      for (const c of data.checks[id] || []) {
-        const ts = Date.parse(c.checkedAt);
-        if (ts >= depuis && latenceExploitable(c)) ajouter(ts, c.responseTimeMs, 1);
-      }
+      const checks = lireTous(
+        `SELECT checked_at AS checkedAt, response_time_ms AS responseTimeMs, result
+         FROM checks WHERE site_id = ? AND checked_at >= ?`, id, iso(depuis));
+      for (const c of checks) if (latenceExploitable(c)) ajouter(Date.parse(c.checkedAt), c.responseTimeMs, 1);
     } else {
-      for (const [cle, b] of Object.entries(data.hourly[id] || {})) {
-        const ts = Date.parse(cle);
-        if (ts + MS_HEURE > depuis && b.n > 0) ajouter(ts, b.ms, b.n);
-      }
+      const heures = lireTous(
+        `SELECT hour, latency_sum AS somme, latency_count AS n
+         FROM hourly_stats WHERE site_id = ? AND hour > ? AND latency_count > 0`, id, iso(depuis - MS_HEURE));
+      for (const h of heures) ajouter(Date.parse(h.hour), h.somme, h.n);
     }
   }
 

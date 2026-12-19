@@ -2,10 +2,8 @@
 // AUTHENTIFICATION : mots de passe, sessions (cookie httpOnly), codes de réinitialisation
 const crypto = require('crypto');
 const { promisify } = require('util');
-const {
-  FICHIERS, COOKIE_SESSION, COOKIE_SECURE, SESSION_TTL_MS
-} = require('./config');
-const { creerMagasinObjet } = require('./stockage');
+const { COOKIE_SESSION, COOKIE_SECURE, SESSION_TTL_MS } = require('./config');
+const { ajouterSession, trouverSession, supprimerSession, supprimerSessionsAvant } = require('./stockage');
 
 const scrypt = promisify(crypto.scrypt);
 const sha256 = valeur => crypto.createHash('sha256').update(valeur).digest('hex');
@@ -51,54 +49,28 @@ async function fausseVerification(plaintext) {
 }
 
 // ============================================================================
-// SESSIONS — jetons aléatoires, stockés hachés (SHA-256) et persistés sur disque
+// SESSIONS — jetons aléatoires, stockés hachés (SHA-256) en base
 // ============================================================================
-const sessions = creerMagasinObjet(FICHIERS.sessions);
+const purgerSessionsExpirees = () => supprimerSessionsAvant(Date.now() - SESSION_TTL_MS);
 
-function purgerSessionsExpirees() {
-  const toutes = sessions.lire();
-  let change = false;
-  for (const [h, s] of Object.entries(toutes)) {
-    if (Date.now() - s.createdAt > SESSION_TTL_MS) { delete toutes[h]; change = true; }
-  }
-  if (change) sessions.sauver();
-}
-
-function createSession(userId, email) {
+function createSession(userId) {
   const jeton = crypto.randomBytes(32).toString('hex');
-  sessions.lire()[sha256(jeton)] = { userId, email, createdAt: Date.now() };
-  sessions.sauver();
+  ajouterSession(sha256(jeton), userId, Date.now());
   return jeton;
 }
 
 function getSession(jeton) {
   if (!jeton) return null;
-  const toutes = sessions.lire();
-  const h = sha256(jeton);
-  const s = toutes[h];
-  if (!s) return null;
-  if (Date.now() - s.createdAt > SESSION_TTL_MS) {
-    delete toutes[h];
-    sessions.sauver();
+  const session = trouverSession(sha256(jeton));
+  if (!session) return null;
+  if (Date.now() - session.createdAt > SESSION_TTL_MS) {
+    deleteSession(jeton);
     return null;
   }
-  return s;
+  return session;
 }
 
-function deleteSession(jeton) {
-  const toutes = sessions.lire();
-  const h = sha256(jeton);
-  if (toutes[h]) { delete toutes[h]; sessions.sauver(); }
-}
-
-function supprimerSessionsUtilisateur(userId) {
-  const toutes = sessions.lire();
-  let change = false;
-  for (const [h, s] of Object.entries(toutes)) {
-    if (s.userId === userId) { delete toutes[h]; change = true; }
-  }
-  if (change) sessions.sauver();
-}
+const deleteSession = jeton => supprimerSession(sha256(jeton));
 
 // ---- Cookie de session ------------------------------------------------------
 function lireCookie(req, nom) {
@@ -118,7 +90,7 @@ const optionsCookie = () => ({
 });
 
 function ouvrirSession(res, client) {
-  const jeton = createSession(client.id, client.email);
+  const jeton = createSession(client.id);
   res.cookie(COOKIE_SESSION, jeton, optionsCookie());
 }
 
@@ -153,29 +125,6 @@ function requireAuth(req, res, next) {
   next();
 }
 
-// ============================================================================
-// CODES DE RÉINITIALISATION — persistés (un redémarrage ne les annule plus)
-// { [email]: { codeHash, expireAt, attempts, sentAt } }
-// ============================================================================
-const resets = creerMagasinObjet(FICHIERS.resets);
-
-const codesReset = {
-  lire: email => resets.lire()[email] || null,
-  enregistrer(email, valeur) { resets.lire()[email] = valeur; resets.sauver(); },
-  supprimer(email) {
-    const tous = resets.lire();
-    if (tous[email]) { delete tous[email]; resets.sauver(); }
-  },
-  purger() {
-    const tous = resets.lire();
-    let change = false;
-    for (const [email, d] of Object.entries(tous)) {
-      if (Date.now() > d.expireAt) { delete tous[email]; change = true; }
-    }
-    if (change) resets.sauver();
-  }
-};
-
 module.exports = {
   sha256,
   hashPassword,
@@ -184,9 +133,7 @@ module.exports = {
   fausseVerification,
   egalSecurise,
   purgerSessionsExpirees,
-  supprimerSessionsUtilisateur,
   ouvrirSession,
   fermerSession,
-  requireAuth,
-  codesReset
+  requireAuth
 };

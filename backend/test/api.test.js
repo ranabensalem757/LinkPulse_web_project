@@ -12,10 +12,11 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'linkpulse-test-'))
 delete process.env.ALLOW_PRIVATE_TARGETS;
 
 const request = require('supertest');
-const { app, estIpPrivee, viderEcritures } = require('../server');
+const { app, estIpPrivee, fermerBase } = require('../server');
 const { boiteTest } = require('../src/mail');
 const { lookupSecurise } = require('../src/securite-cible');
-const { lireDonnees } = require('../src/stockage');
+const { lireUn, transaction, apresCommit } = require('../src/db');
+const stockage = require('../src/stockage');
 const { purgerIncidents } = require('../src/supervision');
 
 let cible, urlCible;
@@ -43,7 +44,7 @@ before(async () => {
 
 after(() => {
   cible.close();
-  viderEcritures();
+  fermerBase(); // Windows refuse de supprimer un fichier encore ouvert
   fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
 });
 
@@ -323,11 +324,10 @@ test('panne puis reprise : incident ouvert puis clos, un e-mail à chaque fois',
 test('disponibilité globale : un site en pause n’est pas compté', async () => {
   // B a changé de mot de passe plus haut (ses anciennes sessions sont révoquées)
   tokenB = jetonDe(await request(app).post('/api/connexion').send({ email: B.email, password: 'nouveau-mdp-B2' }));
-  const data = lireDonnees();
   const pause = (await request(app).post('/api/sites').set(auth(tokenB)).send({ name: 'pause', url: urlCible })).body;
   await request(app).post('/api/sites').set(auth(tokenB)).send({ name: 'actif', url: urlCible });
   await request(app).patch(`/api/sites/${pause.id}`).set(auth(tokenB)).send({ isEnabled: false });
-  data.sites.find(s => s.id === pause.id).availability30d = 0; // un site en pause avec un mauvais historique
+  stockage.majSite({ ...stockage.trouverSiteParId(pause.id), availability30d: 0 }); // un site en pause avec un mauvais historique
 
   const resume = (await request(app).get('/api/dashboard/summary').set(auth(tokenB))).body;
   assert.equal(resume.monitoredSitesCount, 1);
@@ -335,15 +335,16 @@ test('disponibilité globale : un site en pause n’est pas compté', async () =
 });
 
 test('rétention : les vieux incidents résolus sont supprimés, jamais les incidents en cours', () => {
-  const data = lireDonnees();
   const vieux = new Date(Date.now() - 120 * 24 * 3_600_000).toISOString();
-  data.incidents.push(
-    { id: 'INC-VIEUX', userId: 'u-retention', status: 'resolved', startedAt: vieux, endedAt: vieux },
-    { id: 'INC-VIEUX-EN-COURS', userId: 'u-retention', status: 'ongoing', startedAt: vieux, endedAt: null },
-    { id: 'INC-RECENT', userId: 'u-retention', status: 'resolved', startedAt: new Date().toISOString(), endedAt: new Date().toISOString() }
-  );
-  purgerIncidents(data);
-  const restants = data.incidents.filter(i => i.userId === 'u-retention').map(i => i.id).sort();
+  const recent = new Date().toISOString();
+  const userId = 'u-retention', siteId = 'site-retention';
+  stockage.ajouterClient({ id: userId, email: 'retention@linkpulse.test', name: 'retention' });
+  stockage.ajouterSite({ id: siteId, userId, name: 'r', url: 'https://exemple.test/', status: 'online', checkIntervalSeconds: 30, consecutiveFailures: 0, isEnabled: false });
+  stockage.ajouterIncident({ id: 'INC-VIEUX', siteId, userId, status: 'resolved', startedAt: vieux, endedAt: vieux });
+  stockage.ajouterIncident({ id: 'INC-VIEUX-EN-COURS', siteId, userId, status: 'ongoing', startedAt: vieux, endedAt: null });
+  stockage.ajouterIncident({ id: 'INC-RECENT', siteId, userId, status: 'resolved', startedAt: recent, endedAt: recent });
+  assert.equal(purgerIncidents(), 1);
+  const restants = stockage.listerIncidents(userId).map(i => i.id).sort();
   assert.deepEqual(restants, ['INC-RECENT', 'INC-VIEUX-EN-COURS']);
 });
 
@@ -362,4 +363,47 @@ test('DNS rebinding : l’adresse est revérifiée au moment de la connexion', a
   const autorise = await resoudre('localhost');
   assert.equal(autorise.err, null);
   assert.ok(autorise.adresse);
+});
+
+test('inscriptions simultanées avec le même e-mail : un seul compte créé', async () => {
+  const compte = { email: 'course@linkpulse.test', password: 'motdepasse-C1' };
+  const reponses = await Promise.all([1, 2, 3].map(() => request(app).post('/api/inscription').send(compte)));
+  assert.deepEqual(reponses.map(r => r.status).sort(), [201, 409, 409]);
+});
+
+test('suppression d’un site : ses données partent avec lui, le journal reste', async () => {
+  autoriserLocal(true);
+  const site = (await request(app).post('/api/sites').set(auth(tokenB)).send({ name: 'éphémère', url: urlCible })).body;
+  await request(app).post(`/api/diagnostics/sites/${site.id}/run`).set(auth(tokenB));
+  const compter = table => lireUn(`SELECT COUNT(*) AS n FROM ${table} WHERE site_id = ?`, site.id).n;
+  for (const t of ['checks', 'hourly_stats', 'diagnostics']) assert.equal(compter(t), 1, t);
+
+  assert.equal((await request(app).delete(`/api/sites/${site.id}`).set(auth(tokenA))).status, 404, 'pas le site de A');
+  assert.equal((await request(app).delete(`/api/sites/${site.id}`).set(auth(tokenB))).status, 200);
+  for (const t of ['checks', 'hourly_stats', 'diagnostics', 'incidents']) assert.equal(compter(t), 0, t);
+  const journal = (await request(app).get('/api/dashboard/events').set(auth(tokenB))).body;
+  assert.ok(journal.some(e => e.siteName === 'éphémère'));
+});
+
+test('rétention : 200 contrôles par site et 60 événements par utilisateur, les plus récents', () => {
+  const userId = 'u-retention', siteId = 'site-retention';
+  transaction(() => {
+    for (let i = 1; i <= 205; i++) stockage.ajouterCheck({ id: `c${i}`, siteId, checkedAt: new Date().toISOString(), success: true });
+    for (let i = 1; i <= 65; i++) stockage.ajouterEvenement({ id: `e${i}`, userId, timestamp: new Date().toISOString() });
+  });
+  const checks = stockage.listerChecks(siteId);
+  assert.deepEqual([checks.length, checks[0].id, checks.at(-1).id], [200, 'c205', 'c6']);
+  const evts = stockage.listerEvenements(userId);
+  assert.deepEqual([evts.length, evts[0].id, evts.at(-1).id], [60, 'e65', 'e6']);
+});
+
+test('transaction : une erreur annule tout, y compris les e-mails prévus', () => {
+  let envoye = false;
+  assert.throws(() => transaction(() => {
+    stockage.ajouterClient({ id: 'u-annule', email: 'annule@linkpulse.test', name: 'x' });
+    apresCommit(() => { envoye = true; });
+    throw new Error('panne');
+  }), /panne/);
+  assert.equal(stockage.trouverClientParId('u-annule'), null);
+  assert.equal(envoye, false);
 });

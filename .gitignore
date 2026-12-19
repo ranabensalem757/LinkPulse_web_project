@@ -9,9 +9,13 @@ dist/
 !.env.example
 
 # Données d'exécution (comptes, sessions, mesures) — ne jamais versionner
+*.db
+*.db-wal
+*.db-shm
 backend/clients.json
 backend/donnees.json
 backend/sessions.json
+backend/resets.json
 backend/*.tmp
 backend/*.corrompu-*
 backend/*.backup-*

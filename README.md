@@ -4,16 +4,7 @@ Plateforme full-stack de surveillance continue de disponibilité, de latence et 
 
 ---
 
-## 1. Prochains objectifs & axes d'amélioration
-
-* **Migration vers une base relationnelle** : remplacer le stockage JSON (`donnees.json`, `clients.json`) par **SQLite** (`node:sqlite`) ou **PostgreSQL**. Le stockage est isolé dans `backend/src/stockage.js` pour faciliter ce changement.
-* **Vrai OAuth 2.0 (Google / GitHub)** : la route `/api/oauth` est volontairement désactivée (501) tant qu'aucun flux sécurisé n'existe.
-* **Sondes multi-régions** : plusieurs points de contrôle géographiques.
-* **Vérification par mot-clé** et **page de statut publique** par utilisateur.
-
----
-
-## 2. Fonctionnalités actuellement implémentées
+## 1. Fonctionnalités actuellement implémentées
 
 ### Moteur de supervision & diagnostic temps réel (`backend/src/`)
 * **Exécution parallèle des sondes (`Promise.allSettled`)** : Vérification simultanée de tous les sites actifs toutes les 15 secondes sans blocage séquentiel en cas de panne ou de délai dépassé.
@@ -25,7 +16,7 @@ Plateforme full-stack de surveillance continue de disponibilité, de latence et 
 * **Gestion intelligente des incidents (Règle des 3 échecs consécutifs)** :
   * Ouverture automatique d'un incident critique après **3 échecs consécutifs** en surveillance automatique (ou immédiatement lors d'un contrôle manuel).
   * Clôture automatique dès la reprise du service avec calcul de la durée d'indisponibilité (`MTTR`) et journalisation des preuves horodatées.
-* **Persistance atomique** : cache mémoire + écriture via fichier temporaire (`.tmp`) et renommage atomique ; aucune relecture du disque en cours d'exécution, donc aucune modification perdue pendant une sonde.
+* **Base SQLite intégrée (`node:sqlite`)** : tables relationnelles, clés étrangères et transactions ; chaque résultat de sonde est enregistré en une seule fois (contrôle, statistiques, incident, événement) ou pas du tout. Les anciens fichiers JSON sont importés automatiquement au premier démarrage.
 * **Statistiques réelles** : disponibilité sur 30 jours (sites actifs uniquement) et courbes **`5 min` / `15 min` / `30 min` / `1 h` / `24 h` / `7 j`** calculées à partir des horodatages (contrôles bruts pour les vues en minutes, agrégats horaires conservés 30 jours pour les autres).
 * **Alertes e-mail** : panne, rétablissement (avec la durée) et certificat HTTPS qui expire dans 14 jours ou moins.
 * **Rétention** : incidents résolus conservés 90 jours (200 max par utilisateur).
@@ -33,7 +24,7 @@ Plateforme full-stack de surveillance continue de disponibilité, de latence et 
 
 ### Authentification & sécurité (`backend/src/auth.js`, `backend/src/routes/auth.js`)
 * **Inscription & connexion** (`/api/inscription`, `/api/connexion`) : e-mail normalisé, mot de passe 8 caractères minimum, hachage **scrypt** asynchrone, messages d'erreur identiques pour éviter de deviner quels comptes existent.
-* **Sessions persistantes en cookie `httpOnly`** (`SameSite=Strict`, `Secure` en production) : le jeton n'est plus lisible par le JavaScript de la page ; stocké haché dans `sessions.json` (valable 24 h, révoqué à la déconnexion et après un changement de mot de passe). Protection CSRF par en-tête `X-Requested-With`.
+* **Sessions persistantes en cookie `httpOnly`** (`SameSite=Strict`, `Secure` en production) : le jeton n'est plus lisible par le JavaScript de la page ; stocké haché en base (valable 24 h, révoqué à la déconnexion et après un changement de mot de passe). Protection CSRF par en-tête `X-Requested-With`.
 * **Réinitialisation par code e-mail** (`/api/send-reset-code`, `/api/verify-reset-code`) : code à 6 chiffres, 10 minutes, usage unique, 5 essais maximum, conservé même après un redémarrage, via **Nodemailer** (SMTP réel ou compte de test Ethereal).
 * **Durcissement** : `helmet`, CORS restreint, limitation de débit, validation de toutes les entrées, erreurs au format unique `{ succes: false, message }`.
 * **Intégration continue** : `.github/workflows/ci.yml` lance les tests backend, ainsi que le lint, les tests et le build du frontend à chaque push.
@@ -50,29 +41,28 @@ Plateforme full-stack de surveillance continue de disponibilité, de latence et 
 
 ---
 
-## 3. Structure du projet
+## 2. Structure du projet
 
 ```text
 LinkPulse_web_project/
 ├── backend/
 │   ├── src/                  # Code de l'API (config, auth, sonde, supervision, routes…)
-│   ├── test/api.test.js      # Tests d'intégration (npm test)
+│   ├── test/                 # Tests d'intégration (npm test)
 │   ├── server.js             # Point d'entrée (démarrage + cycle de sondes)
-│   ├── .env.example          # Modèle de configuration
-│   └── donnees.example.json  # Structure vide du fichier de données
+│   └── .env.example          # Modèle de configuration
 ├── .github/workflows/ci.yml  # Intégration continue
 ├── frontend/
 │   └── linkpulse-ui/         # Application Angular 22 (Signals, composants standalone, proxy API)
 └── README.md
 ```
-`clients.json`, `donnees.json`, `sessions.json` et `resets.json` sont générés au premier lancement et **ignorés par Git**.
+La base `backend/linkpulse.db` est créée au premier lancement et **ignorée par Git** (tout comme les anciens fichiers JSON et leurs copies `*.backup-*`).
 
 ---
 
-## 4. Installation et lancement en local
+## 3. Installation et lancement en local
 
 ### Prérequis
-* **Node.js** 20+ et **npm**
+* **Node.js** 22.13+ et **npm** (SQLite est intégré à Node : rien d'autre à installer)
 * **Angular CLI** (`npm install -g @angular/cli`)
 
 ### Étape 1 : Backend (`port 3000`)
@@ -93,15 +83,37 @@ npm start
 ```
 L'interface est accessible sur **`http://localhost:4200`** (`/api` est redirigé vers `http://127.0.0.1:3000` via `proxy.conf.json`).
 
+### Étape 3 : Voir la base de données dans le terminal
+Les données sont dans le fichier `backend/linkpulse.db`, créé au premier démarrage du backend. Il faut la commande `sqlite3` ([téléchargement](https://www.sqlite.org/download.html), paquet *sqlite-tools*). Dans un troisième terminal :
+```powershell
+cd backend
+
+# Lister les tables
+sqlite3 -readonly linkpulse.db ".tables"
+
+# Comptes
+sqlite3 -readonly -box linkpulse.db "SELECT name, email, created_at FROM users;"
+
+# Sites surveillés
+sqlite3 -readonly -box linkpulse.db "SELECT name, url, status, response_time_ms FROM sites ORDER BY seq DESC;"
+
+# 10 derniers contrôles
+sqlite3 -readonly -box linkpulse.db "SELECT s.name, c.checked_at, c.success, c.response_time_ms FROM checks c JOIN sites s ON s.id = c.site_id ORDER BY c.seq DESC LIMIT 10;"
+
+# Incidents
+sqlite3 -readonly -box linkpulse.db "SELECT id, site_name, status, started_at, duration_minutes FROM incidents ORDER BY seq DESC;"
+```
+Relancez une commande pour voir les nouvelles données. Les dates sont en UTC, et `-readonly` empêche toute modification accidentelle.
+
 ### Tests
 ```powershell
-cd backend && npm test                      # 16 tests d'intégration de l'API
+cd backend && npm test                      # 31 tests du backend
 cd frontend/linkpulse-ui && npm test        # tests unitaires Angular (Vitest)
 ```
 
 ---
 
-## 5. Routes API principales
+## 4. Routes API principales
 
 | Méthode | Endpoint | Description |
 | :--- | :--- | :--- |
